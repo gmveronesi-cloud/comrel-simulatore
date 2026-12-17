@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COMREL simulatore</title>
+<meta name="description" content="Simulatore d'esame COMREL con 12 simulazioni a scelta multipla di psicologia. Si risponde domanda per domanda, si corregge con un tasto e le risposte giuste e sbagliate si colorano di verde e rosso. Una sezione raccoglie gli errori, gli argomenti più sbagliati e un ripasso delle domande sbagliate. Quiz, eserciziario, test a risposta multipla.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F5F6F8,#0F1115);--card:light-dark(#FFFFFF,#181B22);--ink:light-dark(#14171F,#ECEEF2);--mut:light-dark(#5B6270,#A3AAB7);--mut2:light-dark(#3A404C,#C9CED8);--line:light-dark(#E3E6EB,#2A2F39);--line2:light-dark(#D5D9E0,#3A404C);--soft:light-dark(#EEF0F3,#232733);--blue:#1D4ED8;--blueS:light-dark(#EEF3FD,#1B2A4D);--blueT:light-dark(#1E3A8A,#BFD0FA);--ok:#15803D;--okS:light-dark(#E7F6EC,#123322);--okT:light-dark(#14532D,#A7E3BC);--ko:#B91C1C;--koS:light-dark(#FDECEC,#3A1616);--koT:light-dark(#7F1D1D,#F5B5B5);--warnS:light-dark(#FFF6E0,#3A2E12);--warnT:light-dark(#7A4B00,#F2D08A);--dark:light-dark(#14171F,#ECEEF2);--darkT:light-dark(#FFFFFF,#14171F)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}
+h1,h2{margin:0;line-height:1.2}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 20px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.seg{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+.seg button{min-height:44px;border:0;border-radius:9px;padding:0 14px;font-weight:600;font-size:14px;background:transparent;color:var(--mut);display:flex;align-items:center;gap:8px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.badge{background:var(--ko);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}
+main{max-width:1200px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.bar{height:8px;border-radius:999px;background:var(--soft);overflow:hidden;display:flex}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--card);padding:0 14px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.blk{background:var(--dark);border-color:var(--dark);color:var(--darkT);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.mut{color:var(--mut)}
+.tag{font-size:12px;background:var(--soft);color:var(--mut2);border-radius:999px;padding:2px 10px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;margin-bottom:12px}
+.dot{width:36px;height:36px;border-radius:8px;font-size:13px;font-weight:600;border:1px solid var(--line2);background:var(--card);color:var(--mut2);padding:0}
+.dot.s{background:var(--blueS);border-color:var(--blue);color:var(--blueT)}
+.dot.g,.cell.g{background:var(--ok);border-color:var(--ok);color:#fff}
+.dot.r,.cell.r{background:var(--ko);border-color:var(--ko);color:#fff}
+.dot.cur{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.q{display:flex;flex-direction:column;gap:16px;scroll-margin-top:64px}
+.q h2{font-size:20px;font-weight:600;line-height:1.4}
+.opt{text-align:left;min-height:52px;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.45;border:1px solid var(--line2);background:var(--card);width:100%}
+.opt:hover:not(.done){border-color:var(--blue)}
+.opt .L{flex:none;width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:var(--soft);color:var(--mut2)}
+.opt .t{flex:1}.opt .x{font-size:13px;font-weight:600;white-space:nowrap}
+.opt.s{background:var(--blueS);border:2px solid var(--blue)}.opt.s .L{background:var(--blue);color:#fff}
+.opt.g{background:var(--okS);border:2px solid var(--ok)}.opt.g .L{background:var(--ok);color:#fff}.opt.g .x{color:var(--ok)}
+.opt.r{background:var(--koS);border:2px solid var(--ko)}.opt.r .L{background:var(--ko);color:#fff}.opt.r .x{color:var(--ko)}
+.opt.f{opacity:.65}.opt.done{cursor:default}
+.fb{border-radius:10px;padding:12px 14px;font-size:14px}.fb.g{background:var(--okS);color:var(--okT)}.fb.r{background:var(--koS);color:var(--koT)}
+.cells{display:flex;gap:4px;align-items:center}
+.cell{flex:1 0 22px;height:26px;padding:0;border-radius:5px;font-size:10px;font-weight:600;background:var(--soft);color:var(--mut);border:1px solid var(--line2)}
+.chip{min-height:30px;border-radius:999px;padding:0 10px;font-size:12px;font-weight:500;border:1px solid var(--line2);background:var(--card);color:var(--mut2)}
+.chip.on{background:var(--dark);color:var(--darkT);border-color:var(--dark)}
+.err{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;font-size:12px;line-height:1.4}
+.ans div{border-radius:6px;padding:5px 8px}
+.retry{width:100%;min-height:84px;border:0;border-radius:14px;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--ko);color:#fff;text-align:left}
+.retry:disabled{background:var(--soft);color:var(--mut);cursor:default}
+.lnk{border:0;background:none;padding:0;min-height:32px;font-size:13px;font-weight:600;color:var(--blue)}
+.scroll{overflow-x:auto}
+.kpi{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:20px}
+.done-banner{background:var(--dark);color:var(--darkT);border-radius:14px;padding:16px 20px;margin-bottom:12px}
+.done-banner .btn{background:var(--card);color:var(--ink);border:0;font-weight:600}
+.ip{display:flex;flex-direction:column;gap:3px;min-height:36px;justify-content:center;width:100%;text-align:left;background:none;border:0;padding:0}
+@media(max-width:600px){.q h2{font-size:18px}.opt{font-size:14px}main{padding:16px 12px 48px}.card{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap row">
+<div style="display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;border-radius:10px;background:var(--blue);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div><b style="font-size:17px;letter-spacing:.02em">COMREL</b></div>
+<nav class="seg" aria-label="Sezioni" id="tabs"></nav>
+</div></header>
+<main id="app"><p class="mut">Caricamento delle domande…</p></main>
+<script>
+{
+const L = ['a','b','c','d','e'];
+const KEY = 'comrel-app-v1';
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+const pct = (a, b) => (b ? Math.round(a / b * 100) + '%' : '–');
+const norm = (s) => s.toLowerCase().replace(/[^a-zà-ù0-9]/g, '');
+const IC_RESET = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+let D = [], GROUPS = {};
+let S = { answers: {}, sel: {}, fixed: {}, mode: 'single', t: 0 };
+const U = { view: 'sims', sim: 0, qi: 0, from: 'sims', topic: null, confirm: null, retryList: [], retryAns: {}, retrySel: {} };
+const app = document.getElementById('app'), tabs = document.getElementById('tabs');
+
+// ---------- persistence ----------
+try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.answers) S = Object.assign(S, x); } catch (e) {}
+function save() {
+  S.t = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+
+// ---------- derived ----------
+function stats() {
+  const A = S.answers, items = [];
+  D.forEach((sim, si) => sim.forEach((q, qi) => { const a = A[si] && A[si][qi]; if (a !== undefined && a !== null) items.push({ si, qi, q, a, ok: a === q.a }); }));
+  const wrong = items.filter((i) => !i.ok && !S.fixed[i.si + '-' + i.qi]);
+  const wrongByKey = {}; wrong.forEach((w) => { wrongByKey[w.q.k] = (wrongByKey[w.q.k] || 0) + 1; });
+  return { items, wrong, wrongByKey, okAll: items.filter((i) => i.ok).length };
+}
+function go(patch, top = true) { Object.assign(U, patch); render(); if (top) window.scrollTo(0, 0); }
+function scrollToQ(i) { setTimeout(() => { const el = document.getElementById('q' + (i + 1)); if (el) el.scrollIntoView({ block: 'start' }); }, 20); }
+
+// ---------- views ----------
+function viewSims(st) {
+  let done = 0;
+  const cards = D.map((sim, si) => {
+    const a = S.answers[si] || {}, n = Object.keys(a).length, ok = Object.keys(a).filter((k) => a[k] === sim[k].a).length, full = n === sim.length;
+    if (full) done++;
+    const pill = full ? 'background:var(--okS);color:var(--okT)">Completata' : n ? 'background:var(--warnS);color:var(--warnT)">In corso' : 'background:var(--soft);color:var(--mut)">Da iniziare';
+    const line = full ? `${ok}/${sim.length} corrette · ${n - ok} errori` : n ? `${n} di ${sim.length} risposte · ${n - ok} errori finora` : 'Non ancora aperta';
+    const actions = U.confirm === si
+      ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><span style="flex:1 1 100%;font-size:13px;color:var(--ko)">Cancellare le risposte di questa simulazione?</span><button class="btn" data-act="doReset" data-i="${si}" style="flex:1;background:var(--ko);border-color:var(--ko);color:#fff;font-weight:600">Sì, azzera</button><button class="btn" data-act="cancel" style="flex:1">Annulla</button></div>`
+      : `<div style="display:flex;gap:8px"><button class="btn pri" style="flex:1" data-act="open" data-i="${si}">${full ? 'Rivedi' : n ? 'Continua' : 'Inizia'}</button><button class="btn" data-act="askReset" data-i="${si}" ${n ? '' : 'disabled'} aria-label="Azzera simulazione ${si + 1}">${IC_RESET} Reset</button></div>`;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:12px;padding:18px">
+<div class="row" style="align-items:flex-start"><div><div style="font-weight:600;font-size:17px">Simulazione ${si + 1}</div><div class="mut" style="font-size:13px">${sim.length} domande</div></div><span class="pill" style="${pill}</span></div>
+<div class="bar"><div style="background:var(--ok);width:${ok / sim.length * 100}%"></div><div style="background:var(--ko);width:${(n - ok) / sim.length * 100}%"></div></div>
+<div class="mut" style="font-size:13px">${line}</div>${actions}</div>`;
+  }).join('');
+  const total = D.reduce((t, s) => t + s.length, 0);
+  return `<div class="row" style="align-items:flex-end;margin-bottom:20px"><div><h1 style="font-size:28px">Simulazioni</h1><p class="mut" style="margin:6px 0 0">${D.length} simulazioni · ${total} domande</p></div>
+<div class="mut" style="display:flex;gap:20px;font-size:14px"><span><b style="color:var(--ink);font-size:18px">${done}</b> completate</span><span><b style="color:var(--ink);font-size:18px">${pct(st.okAll, st.items.length)}</b> risposte corrette</span></div></div><div class="grid">${cards}</div>`;
+}
+
+function quizSource() {
+  if (U.view === 'quiz') {
+    const si = U.sim, sim = D[si], a = S.answers[si] || {}, sel = S.sel[si] || {};
+    return {
+      retry: false, title: 'Simulazione ' + (si + 1),
+      qs: sim.map((q) => ({ q, sub: '' })), ans: (i) => a[i], sel: (i) => sel[i],
+      pick: (i, oi) => { S.sel[si] = Object.assign({}, sel, { [i]: oi }); U.qi = i; save(); },
+      check: (i, oi) => { S.answers[si] = Object.assign({}, a, { [i]: oi }); const ns = Object.assign({}, sel); delete ns[i]; S.sel[si] = ns; save(); },
+      wrongText: 'L’errore è stato aggiunto al registro.',
+    };
+  }
+  const ra = U.retryAns, rs = U.retrySel;
+  return {
+    retry: true, title: 'Ripasso errori · ' + U.retryList.length + ' domande',
+    qs: U.retryList.map(([si, qi]) => ({ q: D[si][qi], sub: ' · Simulazione ' + (si + 1) + ', domanda ' + (qi + 1) })),
+    ans: (i) => ra[i], sel: (i) => rs[i],
+    pick: (i, oi) => { rs[i] = oi; U.qi = i; },
+    check: (i, oi) => { ra[i] = oi; delete rs[i]; const [si, qi] = U.retryList[i]; if (oi === D[si][qi].a) { S.fixed[si + '-' + qi] = true; save(); } },
+    wrongText: 'Resta nel registro: la ritroverai alla prossima apertura del ripasso.',
+  };
+}
+function viewQuiz() {
+  const src = quizSource(), QS = src.qs, len = QS.length, single = S.mode !== 'scroll';
+  if (U.qi >= len) U.qi = Math.max(0, len - 1);
+  let n = 0, ok = 0; QS.forEach((x, i) => { const m = src.ans(i); if (m !== undefined) { n++; if (m === x.q.a) ok++; } });
+  const backStats = src.retry || U.from === 'stats';
+  const dots = QS.map((x, i) => { const m = src.ans(i); const c = m === undefined ? (src.sel(i) !== undefined ? 's' : '') : m === x.q.a ? 'g' : 'r'; return `<button class="dot ${c}${single && i === U.qi ? ' cur' : ''}" data-act="dot" data-i="${i}" aria-label="Domanda ${i + 1}">${i + 1}</button>`; }).join('');
+  const block = (i) => {
+    const q = QS[i].q, my = src.ans(i), answered = my !== undefined, picked = answered ? my : src.sel(i), recN = GROUPS[q.k].length;
+    const opts = q.o.map((t, oi) => {
+      let c = '', x = '';
+      if (answered && oi === q.a) { c = 'g'; x = oi === my ? 'Tua · Giusta' : 'Giusta'; }
+      else if (answered && oi === my) { c = 'r'; x = 'Tua · Sbagliata'; }
+      else if (answered) c = 'f';
+      else if (oi === picked) c = 's';
+      return `<button class="opt ${c}${answered ? ' done' : ''}" role="radio" aria-checked="${oi === picked}" data-act="pick" data-i="${i}" data-o="${oi}"><span class="L">${L[oi]}</span><span class="t">${esc(t)}</span><span class="x">${x}</span></button>`;
+    }).join('');
+    const fb = answered ? `<div class="fb ${my === q.a ? 'g' : 'r'}"><b>${my === q.a ? 'Risposta corretta.' : 'Risposta sbagliata.'}</b> ${my === q.a ? (src.retry ? 'Errore recuperato: uscirà dal registro.' : 'Bene, prosegui.') : 'Quella giusta è la ' + L[q.a] + ' (in verde). ' + src.wrongText}</div>` : '';
+    return `<article class="card q" id="q${i + 1}">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="mut" style="font-size:13px;font-weight:600">Domanda ${i + 1} di ${len}${esc(QS[i].sub)}</span><span class="tag">${esc(q.t)}</span>${recN > 1 ? `<span class="tag" style="background:var(--warnS);color:var(--warnT)">Compare in ${recN} simulazioni</span>` : ''}</div>
+<h2>${esc(q.q)}</h2><div role="radiogroup" aria-label="Risposte" style="display:flex;flex-direction:column;gap:10px">${opts}</div>
+${!answered && picked !== undefined ? `<div><button class="btn blk" style="padding:0 22px;font-size:15px" data-act="check" data-i="${i}">Correggi</button></div>` : ''}${fb}
+${q.f ? '<div class="mut" style="font-size:13px">Nel file questa risposta non era evidenziata: verifica la soluzione indicata.</div>' : ''}</article>`;
+  };
+  const doneBanner = len && n === len ? `<div class="done-banner row"><div><div style="font-weight:600;font-size:17px">${src.retry ? `Ripasso completato: ${ok} su ${len} recuperate` : `Simulazione completata: ${ok}/${len}`}</div><div style="font-size:14px;opacity:.8">${src.retry ? (ok === len ? 'Hai recuperato tutti gli errori.' : (len - ok) + ' restano da rivedere: riapri il ripasso per ritrovare solo quelle.') : ok / len >= 0.8 ? 'Ottimo risultato. Controlla comunque gli errori nel registro.' : 'Ripassa gli errori nel registro prima della prossima simulazione.'}</div></div><button class="btn" data-act="tab" data-v="stats">${src.retry ? 'Torna al registro →' : 'Vai al registro errori →'}</button></div>` : '';
+  const last = U.qi >= len - 1;
+  const footer = single
+    ? `<div class="row" style="margin-top:16px"><button class="btn" data-act="prev" ${U.qi > 0 ? '' : 'disabled'}>← Precedente</button><button class="btn pri" data-act="${last ? 'finish' : 'next'}" style="padding:0 20px">${last ? 'Concludi' : 'Successiva →'}</button></div>`
+    : `<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn pri" data-act="finish" style="padding:0 20px">${src.retry ? 'Concludi ripasso' : 'Concludi simulazione'}</button></div>`;
+  return `<div class="row" style="margin-bottom:16px"><button class="btn" data-act="back">← ${backStats ? 'Torna al registro errori' : 'Tutte le simulazioni'}</button>
+<div class="seg" role="group" aria-label="Modalità di visualizzazione"><button class="${single ? 'on' : ''}" aria-pressed="${single}" data-act="mode" data-v="single"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>Una alla volta</button><button class="${single ? '' : 'on'}" aria-pressed="${!single}" data-act="mode" data-v="scroll"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/></svg>Tutte di seguito</button></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;margin-bottom:12px"><h1 style="font-size:24px">${src.title}</h1><div class="mut" style="font-size:14px">${n}/${len} ${src.retry ? 'riprovate' : 'verificate'} · <b style="color:var(--ok)">${ok} giuste</b> · <b style="color:var(--ko)">${n - ok} sbagliate</b></div></div>
+${doneBanner}<nav class="dots" aria-label="Domande">${dots}</nav>
+<div style="display:flex;flex-direction:column;gap:16px">${len ? (single ? block(U.qi) : QS.map((_, i) => block(i)).join('')) : '<div class="card mut">Nessuna domanda.</div>'}</div>${len ? footer : ''}`;
+}
+
+function viewStats(st) {
+  const { items, wrong, wrongByKey } = st;
+  const byT = {};
+  items.forEach((i) => { const t = (byT[i.q.t] = byT[i.q.t] || { name: i.q.t, n: 0, w: 0 }); t.n++; if (!i.ok) t.w++; });
+  const tl = Object.values(byT).filter((t) => t.w > 0).sort((x, y) => y.w - x.w || y.w / y.n - x.w / x.n);
+  const maxW = tl.length ? tl[0].w : 1;
+  const wT = {}; wrong.forEach((w) => { wT[w.q.t] = (wT[w.q.t] || 0) + 1; });
+  if (U.topic && !wT[U.topic]) U.topic = null;
+  const chips = [`<button class="chip${!U.topic ? ' on' : ''}" data-act="topic" data-v="">Tutti ${wrong.length}</button>`].concat(Object.keys(wT).sort((a, b) => wT[b] - wT[a]).map((t) => `<button class="chip${U.topic === t ? ' on' : ''}" data-act="topic" data-v="${esc(t)}">${esc(t)} ${wT[t]}</button>`)).join('');
+  const shown = wrong.filter((w) => !U.topic || w.q.t === U.topic).sort((x, y) => (wrongByKey[y.q.k] - wrongByKey[x.q.k]) || (x.si - y.si) || (x.qi - y.qi));
+  const errs = shown.map((w) => { const rep = wrongByKey[w.q.k], rec = GROUPS[w.q.k].length; return `<div class="err">
+<div class="mut" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px"><b style="color:var(--ink)">Sim ${w.si + 1} · D${w.qi + 1}</b><span class="tag" style="padding:1px 8px">${esc(w.q.t)}</span>${rep > 1 ? `<span class="tag" style="background:var(--warnS);color:var(--warnT);padding:1px 8px">Sbagliata ${rep} volte</span>` : rec > 1 ? `<span>Compare in ${rec} simulazioni</span>` : ''}</div>
+<div style="font-weight:500;font-size:14px">${esc(w.q.q)}</div>
+<div class="ans"><div style="background:var(--koS);color:var(--koT)"><b>La tua: ${L[w.a]})</b> ${esc(w.q.o[w.a])}</div><div style="background:var(--okS);color:var(--okT)"><b>Corretta: ${L[w.q.a]})</b> ${esc(w.q.o[w.q.a])}</div></div>
+<div><button class="lnk" data-act="goq" data-s="${w.si}" data-i="${w.qi}">Vai alla domanda →</button></div></div>`; }).join('') || '<div class="mut" style="padding:24px;text-align:center;border:1px dashed var(--line2);border-radius:12px">Nessun errore da rivedere. Svolgi una simulazione per popolare il registro.</div>';
+  const topics = tl.slice(0, 7).map((t) => `<button class="ip" data-act="topic" data-v="${esc(t.name)}"><span class="row" style="width:100%;font-size:13px;gap:8px"><span style="font-weight:500">${esc(t.name)}</span><span class="mut" style="white-space:nowrap">${t.w} su ${t.n} · <b style="color:var(--ko)">${pct(t.w, t.n)}</b></span></span><span style="display:block;width:100%;height:6px;border-radius:999px;background:var(--soft);overflow:hidden"><span style="display:block;height:100%;background:var(--ko);width:${t.w / maxW * 100}%"></span></span></button>`).join('') || '<p class="mut" style="margin:0;font-size:14px">Ancora nessun errore.</p>';
+  const map = D.map((sim, si) => `<div class="cells"><span style="width:56px;flex:none;font-size:12px;font-weight:600;color:var(--mut2)">Sim ${si + 1}</span>${sim.map((q, qi) => { const x = S.answers[si] && S.answers[si][qi]; return `<button class="cell ${x === undefined ? '' : x === q.a ? 'g' : 'r'}" data-act="goq" data-s="${si}" data-i="${qi}" title="${esc(short(q.q, 90))}" aria-label="Simulazione ${si + 1} domanda ${qi + 1}">${qi + 1}</button>`; }).join('')}</div>`).join('');
+  const seen = new Set(items.map((i) => i.q.k));
+  const recurring = Object.keys(GROUPS).filter((k) => GROUPS[k].length > 1);
+  const recWrong = recurring.filter((k) => wrongByKey[k]).length;
+  const covered = new Set(items.map((i) => i.q.t));
+  const allT = [...new Set(D.flat().map((q) => q.t))];
+  const missing = allT.filter((t) => !covered.has(t));
+  const infos = [
+    `${recurring.length} domande compaiono in più simulazioni: ${recWrong} di quelle che hai ancora da recuperare sono tra queste, quindi è probabile ritrovarle.`,
+    `Domande diverse già viste: ${seen.size} su ${new Set(D.flat().map((q) => q.k)).size} presenti nel file.`,
+    missing.length ? 'Argomenti non ancora incontrati: ' + missing.join(', ') + '.' : 'Hai già incontrato tutti gli argomenti presenti nel file.',
+  ];
+  const scores = D.map((sim, si) => { const a = S.answers[si] || {}; return Object.keys(a).length === sim.length ? [Object.keys(a).filter((k) => a[k] === sim[k].a).length, si] : null; }).filter(Boolean);
+  const total = D.reduce((t, s) => t + s.length, 0);
+  const kpis = [['Domande svolte', items.length + ' / ' + total], ['Risposte corrette', pct(st.okAll, items.length)], ['Simulazioni completate', scores.length + ' / ' + D.length], ['Media punteggio', scores.length ? (scores.reduce((t, x) => t + x[0], 0) / scores.length).toFixed(1) + ' / 31' : '–']];
+  const trend = scores.length ? scores.map(([x, si]) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end"><span style="font-size:11px;color:var(--mut2)">S${si + 1} · ${x}</span><span style="display:block;width:100%;max-width:56px;border-radius:4px 4px 0 0;background:var(--ok);height:${Math.max(4, x / D[si].length * 36)}px"></span></div>`).join('') : '<span class="mut" style="font-size:13px">Ancora nessuna simulazione completata.</span>';
+  return `<div class="row" style="align-items:flex-end;margin-bottom:20px"><div><h1 style="font-size:28px">Errori e statistiche</h1><p class="mut" style="margin:6px 0 0">Parti dagli errori: sono il materiale di ripasso più utile.</p></div></div>
+<section class="card" style="margin-bottom:20px;display:flex;flex-direction:column;gap:14px"><div class="row"><h2 style="font-size:18px">Domande svolte</h2><div class="mut" style="display:flex;gap:14px;font-size:12px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:var(--ok)"></span>Corretta</span><span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:var(--ko)"></span>Errata</span><span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:var(--soft);border:1px solid var(--line2)"></span>Da fare</span></div></div>
+<div class="scroll"><div style="display:flex;flex-direction:column;gap:6px;min-width:820px">${map}</div></div></section>
+<section class="card" style="margin-bottom:20px;display:flex;flex-direction:column;gap:10px;font-size:14px"><h2 style="font-size:18px">Da sapere</h2>${infos.map((t) => `<div style="display:flex;gap:10px"><span style="flex:none;margin-top:8px;width:6px;height:6px;border-radius:999px;background:var(--blue)"></span><span style="color:var(--mut2)">${esc(t)}</span></div>`).join('')}</section>
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<section class="card" style="flex:999 1 560px;display:flex;flex-direction:column;gap:12px"><div class="row" style="align-items:baseline"><h2 style="font-size:21px">Registro errori</h2><span class="mut" style="font-size:14px"><b style="color:var(--ko);font-size:18px">${wrong.length}</b> errori · ${Object.values(wrongByKey).filter((x) => x > 1).length} ripetuti in più simulazioni</span></div>
+<button class="retry" data-act="retry" ${wrong.length ? '' : 'disabled'}><span style="display:flex;align-items:center;gap:14px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span><span style="display:block;font-size:19px;font-weight:700">Riprova le domande sbagliate</span><span style="display:block;font-size:13px;font-weight:500;opacity:.85">${wrong.length ? 'Tutti gli errori in un unico ripasso. Quelli che indovini spariscono alla prossima apertura.' : 'Nessuna domanda da riprovare.'}</span></span></span><span style="font-size:30px;font-weight:700">${wrong.length}</span></button>
+<div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>
+<div style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto;padding-right:4px">${errs}</div></section>
+<section class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:6px;padding:18px"><h2 style="font-size:18px;margin-bottom:6px">Argomenti più sbagliati</h2>${topics}</section></div>
+<section style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px"><h2 class="mut" style="width:100%;font-size:14px;font-weight:600">Numeri</h2>${kpis.map(([l, v]) => `<div class="kpi"><span class="mut" style="font-size:12px">${l}</span><b>${v}</b></div>`).join('')}
+<div class="kpi" style="flex:2 1 300px"><span class="mut" style="font-size:12px">Punteggio per simulazione completata</span><div style="display:flex;gap:6px;align-items:flex-end;height:56px;margin-top:6px">${trend}</div></div></section>
+<div style="margin-top:28px;text-align:right">${U.confirm === 'all' ? '<span style="font-size:13px;color:var(--ko);margin-right:8px">Cancellare tutti i progressi?</span><button class="btn" data-act="clearAll" style="background:var(--ko);border-color:var(--ko);color:#fff">Sì, cancella tutto</button> <button class="btn" data-act="cancel">Annulla</button>' : '<button class="btn" data-act="askAll" style="font-size:13px">Azzera tutti i progressi</button>'}</div>`;
+}
+
+function render() {
+  if (!D.length) return;
+  const st = stats();
+  const onStats = U.view === 'stats' || U.view === 'retry';
+  tabs.innerHTML = `<button class="${onStats ? '' : 'on'}" data-act="tab" data-v="sims">Simulazioni</button><button class="${onStats ? 'on' : ''}" data-act="tab" data-v="stats">Errori e statistiche${st.wrong.length ? ` <span class="badge">${st.wrong.length}</span>` : ''}</button>`;
+  app.innerHTML = U.view === 'sims' ? viewSims(st) : U.view === 'stats' ? viewStats(st) : viewQuiz();
+}
+
+// ---------- events ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const act = b.dataset.act, i = +b.dataset.i, v = b.dataset.v;
+  const single = S.mode !== 'scroll';
+  switch (act) {
+    case 'tab': go({ view: v, confirm: null }); break;
+    case 'open': { const sim = D[i], a = S.answers[i] || {}; const first = sim.findIndex((_, k) => a[k] === undefined); go({ view: 'quiz', sim: i, qi: first < 0 ? 0 : first, from: 'sims', confirm: null }); if (!single && first > 0) scrollToQ(first); break; }
+    case 'askReset': go({ confirm: i }, false); break;
+    case 'askAll': go({ confirm: 'all' }, false); break;
+    case 'cancel': go({ confirm: null }, false); break;
+    case 'doReset': delete S.answers[i]; delete S.sel[i]; Object.keys(S.fixed).forEach((k) => { if (k.split('-')[0] == i) delete S.fixed[k]; }); save(); go({ confirm: null }, false); break;
+    case 'clearAll': S.answers = {}; S.sel = {}; S.fixed = {}; save(); go({ confirm: null }, false); break;
+    case 'back': go({ view: U.view === 'retry' || U.from === 'stats' ? 'stats' : 'sims' }); break;
+    case 'mode': S.mode = v; save(); render(); if (v === 'scroll') scrollToQ(U.qi); break;
+    case 'dot': U.qi = i; render(); if (!single) scrollToQ(i); break;
+    case 'pick': { const src = quizSource(); if (src.ans(i) !== undefined) return; src.pick(i, +b.dataset.o); render(); break; }
+    case 'check': { const src = quizSource(); const p = src.sel(i); if (p === undefined) return; src.check(i, p); render(); break; }
+    case 'prev': if (U.qi > 0) go({ qi: U.qi - 1 }); break;
+    case 'next': go({ qi: U.qi + 1 }); break;
+    case 'finish': { const src = quizSource(); let n = 0; src.qs.forEach((_, k) => { if (src.ans(k) !== undefined) n++; }); go({ view: src.retry || n === src.qs.length ? 'stats' : 'sims' }); break; }
+    case 'topic': go({ topic: v || null }, false); break;
+    case 'goq': { const si = +b.dataset.s; go({ view: 'quiz', sim: si, qi: i, from: 'stats' }); if (!single) scrollToQ(i); break; }
+    case 'retry': { const st = stats(); go({ view: 'retry', qi: 0, retryList: st.wrong.map((w) => [w.si, w.qi]).sort((x, y) => x[0] - y[0] || x[1] - y[1]), retryAns: {}, retrySel: {} }); break; }
+  }
+});
+
+fetch('domande.json').then((r) => r.json()).then((data) => {
+  D = data;
+  D.forEach((sim) => sim.forEach((q) => { q.k = norm(q.q + q.o[q.a]); (GROUPS[q.k] = GROUPS[q.k] || []).push(1); }));
+  render();
+}).catch(() => { app.innerHTML = '<p>Impossibile caricare le domande. Ricarica la pagina.</p>'; });
+}
+</script>
+</body>
+</html>
